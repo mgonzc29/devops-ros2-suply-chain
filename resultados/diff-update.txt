@@ -1,0 +1,6 @@
+--- resultados/source.tsv	2026-12-08 16:17:35.195005911 +0100
++++ resultados/source-v2.tsv	2026-12-08 16:18:48.156810390 +0100
+@@ -1,2 +1,2 @@
+-pyyaml	6.0.1
++pyyaml	6.0.2
+ /requirements.txt	

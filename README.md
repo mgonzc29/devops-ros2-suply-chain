@@ -37,3 +37,18 @@ grype sbom:sbom.json -o json > grype-report.json
 ...
 ...
 
+A continuación, se compara lo que hay en nuestra carpeta de trabajo con lo que hay dentro de la imagen de Docker de ROS 2 para ver qué diferencias existen.   Primero, se usa Syft para crear una lista de los componentes de nuestra carpeta (source-sbom.json) y, con jq, se saca solo el nombre y la versión de cada cosa a un archivo de texto (source.tsv). Se hace lo mismo con la imagen de Docker (image.tsv) y, por último, el comando diff compara los dos archivos y guarda las diferencias en diff-source-image.txt:   Bashsyft dir:. -o cyclonedx-json > resultados/source-sbom.json
+
+
+syft dir:. -o cyclonedx-json > resultados/source-sbom.json
+jq -r '.components[]? | [.name, .version] | @tsv' resultados/source-sbom.json | sort -u > resultados/source.tsv
+jq -r '.components[]? | [.name, .version] | @tsv' resultados/sbom.json | sort -u > resultados/image.tsv
+diff -u resultados/source.tsv resultados/image.tsv > resultados/diff-source-image.txt
+
+Como indica la práctica, este paso debe hacerse sobre la carpeta de nuestra aplicación y su imagen ya construida, porque la imagen base vacía no representa una aplicación real. Después, se cambia la versión de la librería PyYAML en el archivo requirements.txt (pasando de la versión [6.0.1] a la 6.0.2), se vuelve a generar la lista de componentes de la carpeta (source-v2.tsv) y se compara con la anterior (diff-update.txt):   Bashecho "PyYAML==6.0.2" > requirements.txt
+
+echo "PyYAML==6.0.2" > requirements.txt
+syft dir:. -o cyclonedx-json > resultados/source-sbom-v2.json
+jq -r '.components[]? | [.name, .version] | @tsv' resultados/source-sbom-v2.json | sort -u > resultados/source-v2.tsv
+diff -u resultados/source.tsv resultados/source-v2.tsv > resultados/diff-update.txt
+
