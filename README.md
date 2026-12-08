@@ -40,15 +40,40 @@ grype sbom:sbom.json -o json > grype-report.json
 A continuación, se compara lo que hay en nuestra carpeta de trabajo con lo que hay dentro de la imagen de Docker de ROS 2 para ver qué diferencias existen.   Primero, se usa Syft para crear una lista de los componentes de nuestra carpeta (source-sbom.json) y, con jq, se saca solo el nombre y la versión de cada cosa a un archivo de texto (source.tsv). Se hace lo mismo con la imagen de Docker (image.tsv) y, por último, el comando diff compara los dos archivos y guarda las diferencias en diff-source-image.txt:   Bashsyft dir:. -o cyclonedx-json > resultados/source-sbom.json
 
 
-syft dir:. -o cyclonedx-json > resultados/source-sbom.json
+miguel-gc@miguel-gc-IdeaPad-Gaming-3-15ACH6:~/MasterCiber/devSecOps/reposPract/pract2SupplyChain$ syft dir:. -o cyclonedx-json > resultados/source-sbom.json
 jq -r '.components[]? | [.name, .version] | @tsv' resultados/source-sbom.json | sort -u > resultados/source.tsv
 jq -r '.components[]? | [.name, .version] | @tsv' resultados/sbom.json | sort -u > resultados/image.tsv
 diff -u resultados/source.tsv resultados/image.tsv > resultados/diff-source-image.txt
 
 Como indica la práctica, este paso debe hacerse sobre la carpeta de nuestra aplicación y su imagen ya construida, porque la imagen base vacía no representa una aplicación real. Después, se cambia la versión de la librería PyYAML en el archivo requirements.txt (pasando de la versión [6.0.1] a la 6.0.2), se vuelve a generar la lista de componentes de la carpeta (source-v2.tsv) y se compara con la anterior (diff-update.txt):   Bashecho "PyYAML==6.0.2" > requirements.txt
 
-echo "PyYAML==6.0.2" > requirements.txt
+miguel-gc@miguel-gc-IdeaPad-Gaming-3-15ACH6:~/MasterCiber/devSecOps/reposPract/pract2SupplyChain$ echo "PyYAML==6.0.2" > requirements.txt
 syft dir:. -o cyclonedx-json > resultados/source-sbom-v2.json
 jq -r '.components[]? | [.name, .version] | @tsv' resultados/source-sbom-v2.json | sort -u > resultados/source-v2.tsv
 diff -u resultados/source.tsv resultados/source-v2.tsv > resultados/diff-update.txt
 
+
+Ahora pasamos a firmar el inventario SBOM, lo que permite validarlo y comprobar su autenticidad. Esto es fundamental ya es el archivo sobre la que se toman decisiones de seguridad antes del despliegue.
+
+miguel-gc@miguel-gc-IdeaPad-Gaming-3-15ACH6:~/MasterCiber/devSecOps/reposPract/pract2SupplyChain$ cosign generate-key-pair
+cosign sign-blob --key cosign.key --bundle resultados/sbom.bundle.json resultados/sbom.json
+cosign verify-blob --key cosign.pub --bundle resultados/sbom.bundle.json resultados/sbom.json
+Enter password for private key: 
+Enter password for private key again: 
+Private key written to cosign.key
+Public key written to cosign.pub
+
+	The sigstore service, hosted by sigstore a Series of LF Projects, LLC, is provided pursuant to the Hosted Project Tools Terms of Use, available at https://lfprojects.org/policies/hosted-project-tools-terms-of-use/.
+	Note that if your submission includes personal data associated with this signed artifact, it will be part of an immutable record.
+	This may include the email address associated with the account with which you authenticate your contractual Agreement.
+	This information will be used for signing this artifact and will be stored in public transparency logs and cannot be removed later, and is subject to the Immutable Record notice at https://lfprojects.org/policies/hosted-project-tools-immutable-records/.
+
+By typing 'y', you attest that (1) you are not submitting the personal data of any other person; and (2) you understand and agree to the statement and the Agreement terms at the URLs listed above.
+Are you sure you would like to continue? [y/N] y
+Enter password for private key: 
+Using payload from: resultados/sbom.json
+tlog entry created with index: 4299631778
+Wrote bundle to file resultados/sbom.bundle.json
+MEQCIGJfs93ruGySA1SQobKluownbst97tXWA7OqTlOh76NJAiB6+Cyt4gUT5lFzSKNxCI0Y3xzvTVVBqI4Pix4ArFiPzw==
+Verified OK
+miguel-gc@miguel-gc-IdeaPad-Gaming-3-15ACH6:~/MasterCiber/devSecOps/reposPract/pract2SupplyChain$ 
