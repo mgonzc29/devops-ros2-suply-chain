@@ -77,3 +77,12 @@ Wrote bundle to file resultados/sbom.bundle.json
 MEQCIGJfs93ruGySA1SQobKluownbst97tXWA7OqTlOh76NJAiB6+Cyt4gUT5lFzSKNxCI0Y3xzvTVVBqI4Pix4ArFiPzw==
 Verified OK
 miguel-gc@miguel-gc-IdeaPad-Gaming-3-15ACH6:~/MasterCiber/devSecOps/reposPract/pract2SupplyChain$ 
+
+Ahora creamos una copia y alteramos su contenido. Una vez hecho esto comprobamos con la clave pública la validez y autenticidad del mismo, obteniendo efectivamente un error ya que ha sido modificado.
+
+miguel-gc@miguel-gc-IdeaPad-Gaming-3-15ACH6:~/MasterCiber/devSecOps/reposPract/pract2SupplyChain$ cp resultados/sbom.json resultados/sbom-modified.json
+echo 'Modified content' >> resultados/sbom-modified.json
+cosign verify-blob --key claves/cosign.pub --bundle resultados/sbom.bundle.json resultados/sbom-modified.json
+Error: error verifying bundle: matching bundle to payload: bundle="ed4c1167004ff372876d6534c77ba74afd23cc946098a705d37e03f825d0c3cc", payload="9ba4365343dc1af6193e3c71db6fbcff046a149427ca2c2eaa03d89dca1e71e0"
+error during command execution: error verifying bundle: matching bundle to payload: bundle="ed4c1167004ff372876d6534c77ba74afd23cc946098a705d37e03f825d0c3cc", payload="9ba4365343dc1af6193e3c71db6fbcff046a149427ca2c2eaa03d89dca1e71e0"
+miguel-gc@miguel-gc-IdeaPad-Gaming-3-15ACH6:~/MasterCiber/devSecOps/reposPract/pract2SupplyChain$
